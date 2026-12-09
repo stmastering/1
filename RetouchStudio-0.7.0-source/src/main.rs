@@ -698,6 +698,7 @@ fn run_window(renderer: eframe::Renderer, started: &std::cell::Cell<bool>) -> ef
 }
 
 fn main() -> eframe::Result<()> {
+    retouch::facemesh::configure_bundled_runtime();
     let started = std::cell::Cell::new(false);
     let force_gl = std::env::var("RETOUCH_OPENGL").as_deref() == Ok("1");
     if cfg!(target_os = "windows") && !force_gl {

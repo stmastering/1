@@ -49,8 +49,6 @@ impl FaceMesh {
                 p[0].is_finite()
                     && p[1].is_finite()
                     && p[2].is_finite()
-                    && p[0] >= -1.0
-                    && p[1] >= -1.0
             })
             && self.face.has_landmarks()
     }
@@ -285,7 +283,7 @@ fn morph_square(input: &Plane, w: usize, h: usize, radius: usize, dilate: bool) 
             let b = (y + radius + 1).min(h);
             let count = prefix[b] - prefix[a];
             out[y * w + x] = if dilate {
-                f32::from(count > 0)
+                if count > 0 { 1.0 } else { 0.0 }
             } else if y >= radius && y + radius < h && count == radius * 2 + 1 {
                 1.0
             } else {

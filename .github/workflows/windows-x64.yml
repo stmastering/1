@@ -43,3 +43,61 @@ jobs:
 
       - name: Build Windows x64 application
         run: cargo build --manifest-path RetouchStudio-0.7.0-source/Cargo.toml --release --bin retouch
+
+      - name: Assemble and verify Windows ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'RetouchStudio-0.7.0-source'
+          $dist = Join-Path $env:RUNNER_TEMP 'RetouchStudio-Windows-x64'
+          $zip = Join-Path $env:RUNNER_TEMP 'RetouchStudio-0.7.0-windows-x64.zip'
+          New-Item -ItemType Directory -Force -Path $dist, (Join-Path $dist 'models'), (Join-Path $dist 'licenses') | Out-Null
+
+          $exe = Join-Path $root 'target/release/retouch.exe'
+          if (!(Test-Path $exe)) { throw "Release executable not found: $exe" }
+          Copy-Item $exe (Join-Path $dist 'RetouchStudio.exe')
+          Copy-Item (Join-Path $root 'libmediapipe.dll') $dist
+          Copy-Item (Join-Path $root 'models/face_landmarker.task') (Join-Path $dist 'models')
+          Copy-Item (Join-Path $root 'models/selfie_multiclass.onnx') (Join-Path $dist 'models')
+          Copy-Item (Join-Path $root 'README.txt') $dist
+          Copy-Item (Join-Path $root 'AUDIT_RU.md') $dist
+          Copy-Item (Join-Path $root 'tools/RetouchStudio-OpenGL.cmd') $dist
+          Copy-Item (Join-Path $root 'models/MediaPipe-LICENSE.txt') (Join-Path $dist 'licenses')
+          Copy-Item (Join-Path $root 'models/MediaPipe-NOTICE.txt') (Join-Path $dist 'licenses')
+          Copy-Item (Join-Path $root 'models/MediaPipe-Rust-NOTICE.txt') (Join-Path $dist 'licenses')
+
+          $nupkg = Join-Path $env:RUNNER_TEMP 'onnxruntime.nupkg'
+          $expanded = Join-Path $env:RUNNER_TEMP 'onnxruntime'
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg' -OutFile $nupkg
+          Expand-Archive -Path $nupkg -DestinationPath $expanded -Force
+          foreach ($dll in @('onnxruntime.dll', 'onnxruntime_providers_shared.dll')) {
+            $native = Join-Path $expanded "runtimes/win-x64/native/$dll"
+            if (!(Test-Path $native)) { throw "Missing ONNX Runtime DLL: $dll" }
+            Copy-Item $native $dist
+          }
+          Copy-Item (Join-Path $expanded 'LICENSE') (Join-Path $dist 'licenses/ONNX-Runtime-LICENSE.txt')
+          Copy-Item (Join-Path $expanded 'ThirdPartyNotices.txt') (Join-Path $dist 'licenses/ONNX-Runtime-ThirdPartyNotices.txt')
+
+          if (!(Test-Path (Join-Path $dist 'RetouchStudio.exe')) -or !(Test-Path (Join-Path $dist 'libmediapipe.dll')) -or !(Test-Path (Join-Path $dist 'models/face_landmarker.task'))) { throw 'Required runtime files are missing' }
+          if ((Get-Item (Join-Path $dist 'RetouchStudio.exe')).Length -lt 100000) { throw 'Executable is unexpectedly small' }
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Compress-Archive -Path (Join-Path $dist '*') -DestinationPath $zip -CompressionLevel Optimal
+          $listing = [System.IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            $names = $listing.Entries.FullName
+            foreach ($required in @('RetouchStudio.exe', 'libmediapipe.dll', 'onnxruntime.dll', 'onnxruntime_providers_shared.dll', 'models/face_landmarker.task', 'models/selfie_multiclass.onnx')) {
+              if ($names -notcontains $required) { throw "ZIP is missing required file: $required" }
+            }
+            Write-Host "Verified ZIP entries:"
+            $names | Sort-Object | ForEach-Object { Write-Host " - $_" }
+          } finally {
+            $listing.Dispose()
+          }
+
+      - name: Upload Windows x64 ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: RetouchStudio-Windows-x64
+          path: ${{ runner.temp }}/RetouchStudio-0.7.0-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14

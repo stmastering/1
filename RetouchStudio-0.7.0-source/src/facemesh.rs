@@ -105,7 +105,7 @@ fn model_path() -> Result<PathBuf, String> {
         })
 }
 
-fn configure_bundled_runtime() {
+pub fn configure_bundled_runtime() {
     #[cfg(target_os = "windows")]
     if std::env::var_os("MEDIAPIPE_LIB").is_none() {
         if let Ok(exe) = std::env::current_exe() {
@@ -120,7 +120,6 @@ fn configure_bundled_runtime() {
 }
 
 fn init() -> Result<Mutex<FaceLandmarker>, String> {
-    configure_bundled_runtime();
     let path = model_path()?;
     let task = FaceLandmarker::builder(ModelSource::path(path))
         .num_faces(NonZeroU32::new(8).expect("8 is non-zero"))

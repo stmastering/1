@@ -15,6 +15,8 @@ permissions:
 jobs:
   test-and-build:
     runs-on: windows-latest
+    env:
+      MEDIAPIPE_LIB: ${{ github.workspace }}/RetouchStudio-0.7.0-source/libmediapipe.dll
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -27,6 +29,10 @@ jobs:
       - name: Download and verify Face Landmarker model
         shell: bash
         run: bash RetouchStudio-0.7.0-source/tools/fetch_face_landmarker.sh
+
+      - name: Download verified MediaPipe native runtime
+        shell: bash
+        run: bash RetouchStudio-0.7.0-source/tools/fetch_mediapipe_runtime.sh
 
       - name: Run tests
         run: cargo test --manifest-path RetouchStudio-0.7.0-source/Cargo.toml --all-targets

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Упаковка дистрибутива: Windows-EXE + onnxruntime.dll + лицензии + исходники.
+# Упаковка дистрибутива: Windows-EXE + runtime DLL + MediaPipe Face Landmarker + лицензии + исходники.
 # Используется рантайм ONNX Runtime 1.23.2 (MIT).
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -10,7 +10,8 @@ RUNTIME=1.23.2
 EXE="${RETOUCH_EXE:-$ROOT/target/x86_64-pc-windows-gnu/release/retouch.exe}"
 TMP=$(mktemp -d)
 trap 'rm -rf -- "$TMP"' EXIT HUP INT TERM
-mkdir -p "$TMP/dist/licenses"
+mkdir -p "$TMP/dist/licenses" "$TMP/dist/models"
+sh "$ROOT/tools/fetch_face_landmarker.sh"
 if [ -n "${ORT_NUPKG:-}" ]; then
     NUPKG=$ORT_NUPKG
 else
@@ -21,8 +22,8 @@ cp "$EXE" "$TMP/dist/RetouchStudio.exe"
 cp "$ROOT/tools/RetouchStudio-OpenGL.cmd" "$TMP/dist/"
 cp "$ROOT/README.txt" "$TMP/dist/README.txt"
 cp "$ROOT/AUDIT_RU.md" "$TMP/dist/AUDIT_RU.md"
-cp "$ROOT/models/YuNet-LICENSE.txt" "$ROOT/models/MediaPipe-LICENSE.txt" \
-    "$ROOT/models/MediaPipe-NOTICE.txt" "$TMP/dist/licenses/"
+cp "$ROOT/models/MediaPipe-LICENSE.txt" "$ROOT/models/MediaPipe-NOTICE.txt" "$TMP/dist/licenses/"
+cp "$ROOT/models/face_landmarker.task" "$TMP/dist/models/face_landmarker.task"
 for lib in onnxruntime.dll onnxruntime_providers_shared.dll; do
     unzip -p "$NUPKG" "runtimes/win-x64/native/$lib" > "$TMP/dist/$lib"
 done

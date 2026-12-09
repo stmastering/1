@@ -331,7 +331,7 @@ mod tests {
 
     #[test]
     fn lab_of_metal_is_not_skin() {
-        let (l, a, b) = srgb_to_lab(0.75, 0.75, 0.76);
+        let (_l, a, b) = srgb_to_lab(0.75, 0.75, 0.76);
         assert!(a < 5.0, "металл должен отличаться по a*: a = {a}");
         assert!(b < 12.0, "металл должен отличаться по b*: b = {b}");
     }

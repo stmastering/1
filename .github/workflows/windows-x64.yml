@@ -9,6 +9,10 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: windows-x64-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

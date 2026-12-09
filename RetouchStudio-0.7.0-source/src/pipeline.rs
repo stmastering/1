@@ -45,7 +45,9 @@ pub struct Prepared {
     pub scale: f32,
     pub protection_error: Option<String>,
     pub protection_enabled: bool,
-    /// найденные лица (с опорными точками)
+    /// Dense 478-point MediaPipe meshes used to build facial regions and exclusions.
+    pub mesh_faces: Arc<Vec<crate::facemesh::FaceMesh>>,
+    /// Derived five-point anchors retained for the optional volume stage.
     pub faces: Arc<Vec<Face>>,
 }
 
@@ -59,16 +61,28 @@ impl Prepared {
     }
 
     pub fn with_protection_shared(img: Arc<Img>, protect: bool) -> Prepared {
-        // 1. цветовая маска кожи по всему кадру
-        let (soft_all, raw, scale) = crate::skin::skin_mask(&img);
-        // 2. лицо: по нему строятся зоны-исключения (глаза, брови, рот)
-        let faces = crate::yunet::detect(&img);
-        // 3. маски: кожа внутри лица + «настоящая кожа» по цветовому гейту
-        let (skin, raw, clean, protection_error) = match crate::skin::masks_with_protection(&img, &faces, soft_all, raw, scale, protect) {
-            Ok(m) => (m.soft, m.raw, m.clean, None),
-            Err(err) => {
-                let empty = vec![0.0; img.w * img.h];
-                (empty.clone(), empty.clone(), empty, Some(err))
+        // 1. Colour pre-mask. It is not eligible for processing until constrained
+        // by a valid dense face mesh.
+        let (soft_all, raw_all, scale) = crate::skin::skin_mask(&img);
+        // 2. MediaPipe Face Landmarker returns 478 landmarks per detected face.
+        let (mesh_faces, faces, detection_error) = match crate::facemesh::detect(&img) {
+            Ok(meshes) => {
+                let anchors = meshes.iter().map(|m| m.face).collect();
+                (meshes, anchors, None)
+            }
+            Err(err) => (Vec::new(), Vec::new(), Some(err)),
+        };
+        // 3. Build skin and exclusion masks from the actual eye, brow and lip contours.
+        let (skin, raw, clean, protection_error) = if let Some(err) = detection_error {
+            let empty = vec![0.0; img.w * img.h];
+            (empty.clone(), empty.clone(), empty, Some(err))
+        } else {
+            match crate::skin::masks_with_face_meshes(&img, &mesh_faces, soft_all, raw_all, scale, protect) {
+                Ok(m) => (m.soft, m.raw, m.clean, None),
+                Err(err) => {
+                    let empty = vec![0.0; img.w * img.h];
+                    (empty.clone(), empty.clone(), empty, Some(err))
+                }
             }
         };
         Prepared {
@@ -79,6 +93,7 @@ impl Prepared {
             scale,
             protection_error,
             protection_enabled: protect,
+            mesh_faces: Arc::new(mesh_faces),
             faces: Arc::new(faces),
         }
     }
@@ -203,6 +218,7 @@ mod fail_closed_tests {
             scale: 1.0,
             protection_error: None,
             protection_enabled: false,
+            mesh_faces: Arc::new(Vec::new()),
             faces: Arc::new(Vec::new()),
         };
         let params = Params::defaults(Face::empty());

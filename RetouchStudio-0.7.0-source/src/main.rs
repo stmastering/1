@@ -440,7 +440,7 @@ impl App {
                     if gen == self.gen {
                         self.res = Some(tex(ctx, "res", self.size.0, self.size.1, &rgba));
                         self.busy = false;
-                        self.status = if let Some(message) = warning { message.into() } else if face_found { format!("Исправлено пятен: {defects} · {:.1} с{}", ms as f32 / 1000.0, if self.protect { " · защита MediaPipe" } else { "" }) } else { format!("Лицо не определено — ретушь только по маске кожи ({defects} пятен)").into() };
+                        self.status = if let Some(message) = warning { message.into() } else if face_found { format!("Исправлено пятен: {defects} · {:.1} с{}", ms as f32 / 1000.0, if self.protect { " · защита MediaPipe" } else { "" }) } else { "Лицо не определено — кадр оставлен без изменений".into() };
                     }
                 }
                 Ev::Cancelled { gen } => {

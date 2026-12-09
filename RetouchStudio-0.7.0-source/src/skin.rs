@@ -145,7 +145,7 @@ pub fn color_mask(img: &Img) -> (Plane, Plane, f32) {
     (soft_all, m, scale)
 }
 
-/// Маски кожи для кадра. Если лица не найдены, работаем по всей картинке.
+/// Маски кожи для кадра. Без достоверного лица все рабочие маски пустые.
 pub fn masks(img: &Img, faces: &[Face]) -> Masks {
     let (soft_all, raw, scale) = color_mask(img);
     masks_from(img, faces, soft_all, raw, scale)
@@ -162,27 +162,14 @@ pub(crate) fn masks_with_protection(img: &Img, faces: &[Face], soft_all: Plane, 
     let n = w * h;
     let usable: Vec<&Face> = faces.iter().filter(|f| f.has_landmarks()).collect();
     if usable.is_empty() {
-        // Лица не нашли, но «эталоны кожи» всё равно нужны: опорный тон берём
-        // по медиане всей кожи кадра (устойчиво к пирсингу, губам, волосам),
-        // а гейт по цвету отсекает от донора всё, что не кожа.
-        let lab = to_lab(img);
-        let gate = colour_gate(&lab, &m, &m, (0.006 * w as f32).max(4.0), w, h);
-        let mut clean = vec![0f32; n];
-        clean
-            .par_iter_mut()
-            .zip(m.par_iter())
-            .zip(gate.par_iter())
-            .for_each(|((o, mm), g)| *o = if *mm > 0.5 && *g > 0.35 { 1.0 } else { 0.0 });
-        // закрыть мелкие дырки (поры, волоски), чтобы кожа была сплошной
-        let closed = close(&clean, w, h, 2);
-        clean.par_iter_mut().zip(closed.par_iter()).for_each(|(o, c)| *o = (*o).max(*c));
-        // мягкая маска = цветовая ∩ «похоже на кожу»: волосы и пирсинг не в работе
-        let soft: Plane = soft_all
-            .par_iter()
-            .zip(gate.par_iter())
-            .map(|(a, g)| *a * smoothstep(0.05, 0.25, *g))
-            .collect();
-        return Ok(Masks { soft, raw: m, clean, scale });
+        // Fail closed: without a trustworthy face mesh there is no retouchable
+        // region. Never fall back to a skin-colour mask over the whole frame.
+        return Ok(Masks {
+            soft: vec![0.0; n],
+            raw: vec![0.0; n],
+            clean: vec![0.0; n],
+            scale,
+        });
     }
 
     // Combine per-face masks independently. The colour of one face must not

@@ -101,10 +101,14 @@ Retouch Studio 0.7 — локальная ретушь кожи для Windows 1
     rustup update stable
     rustup target add x86_64-pc-windows-gnu
     cargo build --release --target x86_64-pc-windows-gnu --bin retouch
-  Перед локальным запуском получите модель: sh tools/fetch_face_landmarker.sh
+  Для локального запуска из исходников получите модель и runtime:
+    sh tools/fetch_face_landmarker.sh
+    sh tools/fetch_mediapipe_runtime.sh
   Положите Windows x64 DLL из Microsoft.ML.OnnxRuntime 1.23.2 рядом с EXE.
+  Windows ZIP содержит libmediapipe.dll и models/face_landmarker.task.
   Для упаковки на Linux: sh tools/package.sh /полный/путь/к/output
-  Упаковщик сам скачивает и проверяет SHA-256 face_landmarker.task.
+  Упаковщик скачивает и проверяет SHA-256 модели и официального PyPI wheel
+  MediaPipe runtime; при запуске ZIP сеть не требуется.
   Тесты ядра на Linux: cargo test --no-default-features --target x86_64-unknown-linux-gnu
   Тесты интерфейса (без дисплея):
     cargo test --no-default-features --features gui --target x86_64-unknown-linux-gnu --bin retouch

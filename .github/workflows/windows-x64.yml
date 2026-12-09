@@ -24,6 +24,10 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      - name: Download and verify Face Landmarker model
+        shell: bash
+        run: bash RetouchStudio-0.7.0-source/tools/fetch_face_landmarker.sh
+
       - name: Run tests
         run: cargo test --manifest-path RetouchStudio-0.7.0-source/Cargo.toml --all-targets
 

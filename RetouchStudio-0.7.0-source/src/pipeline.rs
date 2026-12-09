@@ -83,9 +83,9 @@ impl Prepared {
         }
     }
 
-    /// Лицо для стилизации объёма: найденное детектором, иначе запасное.
+    /// Первое лицо с достоверными ориентирами; эвристического fallback нет.
     pub fn face(&self) -> Face {
-        self.faces.first().copied().unwrap_or_else(|| crate::face::detect(&self.skin, self.img.w, self.img.h))
+        self.faces.iter().find(|f| f.has_landmarks()).copied().unwrap_or_else(Face::empty)
     }
 }
 
@@ -123,7 +123,9 @@ fn hash(prev: u64, tag: u8, s: f32, face: Option<&Face>) -> u64 {
 
 pub fn run(p: &Prepared, par: &Params, cache: &mut Cache, ctl: &Ctl) -> Result<Out, Cancelled> {
     let mut cur = p.img.clone();
-    if p.protection_error.is_some() {
+    // Fail closed: no trusted face mesh means no automatic retouch stage may run.
+    // In particular, do not infer a face from skin-colour blobs or process the frame.
+    if p.protection_error.is_some() || !p.faces.iter().any(Face::has_landmarks) {
         ctl.check()?;
         ctl.set(1.0);
         return Ok(Out { img: cur, layer: None, defects: 0 });
@@ -162,18 +164,6 @@ pub fn run(p: &Prepared, par: &Params, cache: &mut Cache, ctl: &Ctl) -> Result<O
         let mut ent = Entry { key, ..Default::default() };
         match tag {
             1 => {
-                // Точные зоны-исключения (глаза, брови, рот) строятся по точкам лица.
-                // Если лицо не найдено (крупный план, профиль), ретушь всё равно
-                // делается, но только по маске кожи: тёмные структуры — глаза,
-                // брови, ресницы, ноздри, губы — отсекаются гейтом по цвету и
-                // защитой тёмных деталей в heal.rs.
-                if !p.faces.iter().any(Face::has_landmarks)
-                    && p.clean.iter().filter(|&&v| v > 0.5).count() < p.img.w * p.img.h / 200 {
-                    // Нет ни лица, ни сколько-нибудь надёжной кожи — кадр не трогаем.
-                    ent.img = Some(cur.clone());
-                    cache.e[i] = ent;
-                    continue;
-                }
                 let r = heal::heal(&cur, &p.skin, &p.raw, &p.clean, p.scale, st.s, &extra, &sub)?;
                 defects = r.count;
                 ent.count = r.count;
@@ -196,4 +186,30 @@ pub fn run(p: &Prepared, par: &Params, cache: &mut Cache, ctl: &Ctl) -> Result<O
     }
     ctl.set(1.0);
     Ok(Out { img: cur, layer, defects })
+}
+ 
+#[cfg(test)]
+mod fail_closed_tests {
+    use super::*;
+
+    #[test]
+    fn missing_face_mesh_returns_original_without_running_stages() {
+        let img = Arc::new(Img { w: 8, h: 8, d: vec![0.4; 8 * 8 * 3] });
+        let prepared = Prepared {
+            img: img.clone(),
+            skin: Arc::new(vec![1.0; 64]),
+            raw: Arc::new(vec![1.0; 64]),
+            clean: Arc::new(vec![1.0; 64]),
+            scale: 1.0,
+            protection_error: None,
+            protection_enabled: false,
+            faces: Arc::new(Vec::new()),
+        };
+        let params = Params::defaults(Face::empty());
+        let mut cache = Cache::default();
+        let out = run(&prepared, &params, &mut cache, &Ctl::new()).unwrap();
+        assert!(Arc::ptr_eq(&out.img, &img), "image must remain untouched");
+        assert_eq!(out.defects, 0);
+        assert!(out.layer.is_none());
+    }
 }

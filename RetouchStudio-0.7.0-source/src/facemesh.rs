@@ -352,6 +352,17 @@ mod tests {
     }
 
     #[test]
+    fn blank_synthetic_frame_does_not_produce_a_face() {
+        let img = Img {
+            w: 256,
+            h: 256,
+            d: vec![0.5; 256 * 256 * 3],
+        };
+        let faces = detect(&img).expect("Face Landmarker runtime and model should initialize");
+        assert!(faces.is_empty(), "a uniform synthetic frame must not create a face");
+    }
+
+    #[test]
     fn dense_contours_protect_eyes_brows_and_lips_but_keep_cheeks() {
         let mesh = synthetic_mesh();
         let region = mesh.face_region_mask(200, 200);

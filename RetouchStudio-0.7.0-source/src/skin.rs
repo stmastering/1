@@ -269,4 +269,13 @@ mod tests {
         let s = robust_scale(&v, 10.0);
         assert!(s < 5.0, "разброс должен быть устойчивым: {s}");
     }
+
+    #[test]
+    fn no_face_yields_empty_working_masks() {
+        let img = Img { w: 12, h: 12, d: vec![0.72; 12 * 12 * 3] };
+        let masks = masks(&img, &[]);
+        assert!(masks.soft.iter().all(|&v| v == 0.0));
+        assert!(masks.raw.iter().all(|&v| v == 0.0));
+        assert!(masks.clean.iter().all(|&v| v == 0.0));
+    }
 }

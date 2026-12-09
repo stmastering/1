@@ -259,7 +259,7 @@ fn morph_square(input: &Plane, w: usize, h: usize, radius: usize, dilate: bool) 
     for y in 0..h {
         let mut prefix = vec![0usize; w + 1];
         for x in 0..w {
-            prefix[x + 1] = prefix[x] + usize::from(input[y * w + x] > 0.5);
+            prefix[x + 1] = prefix[x] + if input[y * w + x] > 0.5 { 1 } else { 0 };
         }
         for x in 0..w {
             let a = x.saturating_sub(radius);
@@ -278,7 +278,7 @@ fn morph_square(input: &Plane, w: usize, h: usize, radius: usize, dilate: bool) 
     for x in 0..w {
         let mut prefix = vec![0usize; h + 1];
         for y in 0..h {
-            prefix[y + 1] = prefix[y] + usize::from(horizontal[y * w + x] > 0.5);
+            prefix[y + 1] = prefix[y] + if horizontal[y * w + x] > 0.5 { 1 } else { 0 };
         }
         for y in 0..h {
             let a = y.saturating_sub(radius);

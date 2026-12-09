@@ -5,6 +5,7 @@ use std::path::Path;
 use std::time::Instant;
 
 fn main() {
+    retouch::facemesh::configure_bundled_runtime();
     let protect = std::env::var("RETOUCH_MEDIAPIPE").as_deref() != Ok("0");
     let a: Vec<String> = std::env::args().collect();
     if a.get(1).is_some_and(|v| v == "--export") {

@@ -15,7 +15,7 @@ fn main() {
             let strength = a.get(4).and_then(|s| s.parse::<f32>().ok()).filter(|s| (0.0..=1.0).contains(s)).unwrap_or(0.45);
             if strength > 0.0 {
                 if let Some(e) = &prep.protection_error { return Err(format!("MediaPipe: {e}")); }
-                if let Some(e) = retouch::yunet::runtime_error() { return Err(format!("ONNX Runtime: {e}")); }
+                if let Some(e) = retouch::ort_runtime::runtime_error() { return Err(format!("ONNX Runtime: {e}")); }
             }
             let acne = std::env::var("RETOUCH_ACNE").as_deref() == Ok("1");
             photo::export_heal(&mut rgb, &prep, strength, acne, &mut Cache::default(), &Ctl::new()).map_err(|_| "Cancelled")?;

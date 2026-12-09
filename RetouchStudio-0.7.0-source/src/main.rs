@@ -36,7 +36,7 @@ type ThumbJob = (PathBuf, Arc<AtomicBool>);
 enum Ev {
     Thumb { path: PathBuf, w: usize, h: usize, rgba: Vec<u8> },
     Loaded { gen: u64, path: PathBuf, w: usize, h: usize, fw: u32, fh: u32, rgba: Vec<u8> },
-    Result { gen: u64, rgba: Vec<u8>, defects: usize, ms: u128, face_found: bool, warning: Option<&'static str> },
+    Result { gen: u64, rgba: Vec<u8>, defects: usize, ms: u128, face_found: bool, warning: Option<String> },
     Cancelled { gen: u64 },
     LoadError { gen: u64, message: String },
     Done(String),
@@ -96,10 +96,14 @@ fn prepare_selected(preview: &mut Option<Img>, prep: &mut Option<Prepared>, cach
     }
 }
 
-fn warning(p: &Prepared) -> Option<&'static str> {
-    if retouch::ort_runtime::runtime_error().is_some() { Some(ORT_WARNING) }
-    else if p.protection_error.is_some() { Some(SEG_WARNING) }
-    else { None }
+fn warning(p: &Prepared) -> Option<String> {
+    if let Some(error) = retouch::ort_runtime::runtime_error() {
+        Some(format!("{ORT_WARNING} Подробности: {error}"))
+    } else if let Some(error) = p.protection_error.as_ref() {
+        Some(format!("Обработка остановлена из-за ошибки разметки/маски. Подробности: {error}"))
+    } else {
+        None
+    }
 }
 
 fn worker(rx: Receiver<Job>, tx: Sender<Ev>, ctx: egui::Context, max_side: u32) {

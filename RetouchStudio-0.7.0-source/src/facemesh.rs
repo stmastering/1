@@ -75,7 +75,7 @@ impl FaceMesh {
         let mut out = vec![0.0; w * h];
         for contour in [RIGHT_EYE, LEFT_EYE, RIGHT_BROW, LEFT_BROW, LIPS] {
             let polygon = polygon_mask(&self.landmarks, contour, w, h);
-            out.iter_mut().zip(polygon).for_each(|(a, b)| *a = a.max(b));
+            out.iter_mut().zip(polygon).for_each(|(a, b)| *a = (*a).max(b));
         }
         let eye_distance = Geometry::of(&self.face).eye_dist;
         let margin = ((eye_distance * 0.04).round() as usize).max(2);

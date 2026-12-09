@@ -121,7 +121,15 @@ pub fn configure_bundled_runtime() {
 
 fn init() -> Result<Mutex<FaceLandmarker>, String> {
     let path = model_path()?;
-    let task = FaceLandmarker::builder(ModelSource::path(path))
+    // Read through Rust and pass the model bytes to MediaPipe. The native C API
+    // opens path strings using its own Windows path handling; non-ASCII Windows
+    // paths can fail even when Rust's Path::is_file() succeeds.
+    let model = std::fs::read(&path)
+        .map_err(|e| format!("Cannot read Face Landmarker model at {}: {e}", path.display()))?;
+    if model.is_empty() {
+        return Err(format!("Face Landmarker model is empty: {}", path.display()));
+    }
+    let task = FaceLandmarker::builder(ModelSource::bytes(model))
         .num_faces(NonZeroU32::new(8).expect("8 is non-zero"))
         .build()
         .map_err(|e| format!("MediaPipe Face Landmarker: {e}"))?;

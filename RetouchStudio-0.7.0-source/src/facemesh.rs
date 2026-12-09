@@ -266,7 +266,7 @@ fn morph_square(input: &Plane, w: usize, h: usize, radius: usize, dilate: bool) 
             let b = (x + radius + 1).min(w);
             let count = prefix[b] - prefix[a];
             horizontal[y * w + x] = if dilate {
-                f32::from(count > 0)
+                if count > 0 { 1.0 } else { 0.0 }
             } else if x >= radius && x + radius < w && count == radius * 2 + 1 {
                 1.0
             } else {

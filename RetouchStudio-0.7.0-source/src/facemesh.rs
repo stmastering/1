@@ -171,9 +171,9 @@ pub fn detect(img: &Img) -> Result<Vec<FaceMesh>, String> {
             !p[0].is_finite()
                 || !p[1].is_finite()
                 || !p[2].is_finite()
-                || p[0] < -img.w as f32 * 0.05
+                || p[0] < -(img.w as f32) * 0.05
                 || p[0] > img.w as f32 * 1.05
-                || p[1] < -img.h as f32 * 0.05
+                || p[1] < -(img.h as f32) * 0.05
                 || p[1] > img.h as f32 * 1.05
         }) {
             continue;

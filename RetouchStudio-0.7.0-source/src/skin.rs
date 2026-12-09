@@ -4,6 +4,7 @@
 //! блики и фон отсекаются, и в ремонт не попадают.
 use crate::face::{self, Face, LM_NOSE};
 use crate::filters::*;
+use crate::facemesh::FaceMesh;
 use crate::img::Img;
 use rayon::prelude::*;
 
@@ -196,6 +197,78 @@ pub(crate) fn masks_with_protection(img: &Img, faces: &[Face], soft_all: Plane, 
     }
 
     Ok(Masks { soft, raw: m, clean, scale })
+}
+
+/// Build retouch masks from dense MediaPipe face meshes.
+/// Eye, eyelid, eyebrow and lip contours are excluded from both candidates and donors.
+pub(crate) fn masks_with_face_meshes(
+    img: &Img,
+    faces: &[FaceMesh],
+    soft_all: Plane,
+    m: Plane,
+    scale: f32,
+    protect: bool,
+) -> Result<Masks, String> {
+    let (w, h) = (img.w, img.h);
+    let n = w * h;
+    let usable: Vec<&FaceMesh> = faces.iter().filter(|f| f.is_valid()).collect();
+    if usable.is_empty() {
+        return Ok(Masks {
+            soft: vec![0.0; n],
+            raw: vec![0.0; n],
+            clean: vec![0.0; n],
+            scale,
+        });
+    }
+
+    let lab = to_lab(img);
+    let mut clean = vec![0.0f32; n];
+    let mut soft = vec![0.0f32; n];
+    let mut raw = vec![0.0f32; n];
+
+    for mesh in usable {
+        let region = mesh.face_region_mask(w, h);
+        if !region.iter().any(|&v| v > 0.5) {
+            continue;
+        }
+        let exclusions = mesh.exclusion_mask(w, h);
+        let seed = nose_seed(w, h, &mesh.face);
+        let geometry = face::Geometry::of(&mesh.face);
+        let sigma = (geometry.eye_dist * 0.22).max(4.0);
+        let gate = colour_gate(&lab, &region, &seed, sigma, w, h);
+        let candidates: Plane = region
+            .par_iter()
+            .zip(gate.par_iter())
+            .map(|(r, gt)| if *r > 0.5 && *gt > 0.35 { 1.0 } else { 0.0 })
+            .collect();
+        let closed = close(&candidates, w, h, 2);
+        let veto = if protect {
+            Some(crate::semantic::infer(img, &mesh.face)?)
+        } else {
+            None
+        };
+
+        clean
+            .par_iter_mut()
+            .zip(soft.par_iter_mut())
+            .zip(raw.par_iter_mut())
+            .enumerate()
+            .for_each(|(i, ((c, s), r))| {
+                if region[i] <= 0.0 {
+                    return;
+                }
+                let semantic_keep = veto.as_ref().map_or(1.0, |v| v.at(i, w));
+                let feature_keep = 1.0 - exclusions[i].clamp(0.0, 1.0);
+                let keep = semantic_keep * feature_keep * region[i];
+                *c = (*c).max(closed[i] * keep);
+                *s = (*s).max(
+                    soft_all[i] * smoothstep(0.05, 0.25, gate[i]) * keep,
+                );
+                *r = (*r).max(m[i] * keep);
+            });
+    }
+
+    Ok(Masks { soft, raw, clean, scale })
 }
 
 /// Морфологическое закрытие маски (закрыть дырки).

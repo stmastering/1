@@ -107,7 +107,7 @@ Retouch Studio 0.7 — локальная ретушь кожи для Windows 1
   Упаковщик сам скачивает и проверяет SHA-256 face_landmarker.task.
   Тесты ядра на Linux: cargo test --no-default-features --target x86_64-unknown-linux-gnu
   Тесты интерфейса (без дисплея):
-    cargo test --locked --no-default-features --features gui --target x86_64-unknown-linux-gnu --bin retouch
+    cargo test --no-default-features --features gui --target x86_64-unknown-linux-gnu --bin retouch
   Воспроизведение калибровки: tools/calibrate_pairs07.py (нужны исходные пары),
     tools/exp_models.py (сравнение схем обучения на кэше признаков),
     tools/train_release.py (финальные веса), tools/eval_glowlytics.py и

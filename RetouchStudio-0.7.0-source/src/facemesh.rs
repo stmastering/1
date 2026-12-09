@@ -316,8 +316,49 @@ mod tests {
         assert_eq!(inset[0], 0.0);
     }
 
+    fn synthetic_mesh() -> FaceMesh {
+        let mut points = vec![[100.0, 105.0, 0.0]; LANDMARK_COUNT];
+        for (i, &index) in FACE_OVAL.iter().enumerate() {
+            let a = -std::f32::consts::FRAC_PI_2
+                + i as f32 * std::f32::consts::TAU / FACE_OVAL.len() as f32;
+            points[index] = [100.0 + 55.0 * a.cos(), 105.0 + 75.0 * a.sin(), 0.0];
+        }
+        for (indices, cx, cy, rx, ry) in [
+            (RIGHT_EYE, 75.0, 85.0, 10.0, 4.0),
+            (LEFT_EYE, 125.0, 85.0, 10.0, 4.0),
+            (RIGHT_BROW, 75.0, 72.0, 12.0, 3.0),
+            (LEFT_BROW, 125.0, 72.0, 12.0, 3.0),
+            (LIPS, 100.0, 140.0, 10.0, 4.0),
+        ] {
+            for (i, &index) in indices.iter().enumerate() {
+                let a = i as f32 * std::f32::consts::TAU / indices.len() as f32;
+                points[index] = [cx + rx * a.cos(), cy + ry * a.sin(), 0.0];
+            }
+        }
+        points[1] = [100.0, 110.0, 0.0];
+        points[291] = [110.0, 140.0, 0.0];
+        points[61] = [90.0, 140.0, 0.0];
+        let face = Face::from_landmarks(
+            [[75.0, 85.0], [125.0, 85.0], [100.0, 110.0], [110.0, 140.0], [90.0, 140.0]],
+            1.0,
+            200,
+        );
+        FaceMesh { landmarks: points, face }
+    }
+
     #[test]
     fn polygon_mask_handles_empty_and_invalid_contours() {
         assert!(polygon_mask(&[], &[0, 1, 2], 4, 4).iter().all(|&v| v == 0.0));
+    }
+
+    #[test]
+    fn dense_contours_protect_eyes_brows_and_lips_but_keep_cheeks() {
+        let mesh = synthetic_mesh();
+        let region = mesh.face_region_mask(200, 200);
+        let excluded = mesh.exclusion_mask(200, 200);
+        assert!(region[120 * 200 + 75] > 0.5, "cheek remains eligible");
+        assert!(excluded[85 * 200 + 75] > 0.5, "eyelids and lashes are protected");
+        assert!(excluded[72 * 200 + 75] > 0.5, "eyebrow is protected");
+        assert!(excluded[140 * 200 + 100] > 0.5, "lips are protected");
     }
 }

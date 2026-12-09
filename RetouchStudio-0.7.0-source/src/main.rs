@@ -97,7 +97,7 @@ fn prepare_selected(preview: &mut Option<Img>, prep: &mut Option<Prepared>, cach
 }
 
 fn warning(p: &Prepared) -> Option<&'static str> {
-    if retouch::yunet::runtime_error().is_some() { Some(ORT_WARNING) }
+    if retouch::ort_runtime::runtime_error().is_some() { Some(ORT_WARNING) }
     else if p.protection_error.is_some() { Some(SEG_WARNING) }
     else { None }
 }

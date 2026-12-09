@@ -3,7 +3,6 @@
 pub mod dodge_burn;
 pub mod face;
 pub mod facemesh;
-pub mod facedet;
 pub mod filters;
 pub mod glow;
 pub mod heal;

@@ -22,12 +22,14 @@ Retouch Studio 0.7 — локальная ретушь кожи для Windows 1
     ориентации. Выбирайте PNG/TIFF, чтобы избежать повторного JPEG-сжатия.
     «Пакетный JPEG» сохраняет очередь в выбранную папку (*_retouched.jpg).
     Оригиналы и уже существующие файлы не перезаписываются.
-  • Heal работает по маске кожи. Если лицо найдено (YuNet), ретушь идёт внутри
-    области лица и не задевает глаза, брови и губы. Если лицо не найдено —
-    это крупный план или профиль, — ретушь всё равно выполняется, но уже по
-    всей маске кожи кадра: тёмные структуры (глаза, брови, ресницы, ноздри,
-    губы) отсекаются по цвету. Фон, волосы и одежда не затрагиваются.
-    Обработка и модель работают на компьютере, без сети.
+  • Heal работает только внутри области лица, найденной MediaPipe Face Landmarker.
+    Модель выдаёт плотную 3D-разметку из 478 точек: контуры век, глаз, бровей,
+    носа, губ и овал лица. По этим контурам строятся рабочая маска и защитные
+    зоны. Если лицо не найдено, модель недоступна или разметка недостоверна,
+    автоматическая ретушь не выполняется и кадр остаётся неизменным.
+    Резервной обработки по всему кадру нет. Изображения обрабатываются локально;
+    сеть нужна только для первой загрузки нативного runtime MediaPipe, который
+    затем кэшируется на компьютере. Фотографии никуда не отправляются.
 
 Что изменилось в 0.7
   • Ретушь крупных планов и профиля. Раньше при отсутствии лица кадр не
@@ -88,18 +90,22 @@ Retouch Studio 0.7 — локальная ретушь кожи для Windows 1
     Если защита не сработает из-за ошибки модели, ретушь не выполняется.
   • В CLI для включения используйте RETOUCH_MEDIAPIPE=1.
 
-Детектор пятен из 0.4
-  Лица и ориентиры: YuNet (OpenCV Zoo, MIT). На 44 парах «до/после» лицо
-  найдено на 39 (крупные планы и профиль YuNet не берёт — для них работает
-  ретушь по маске кожи).
+Детектор лица в ветке разработки
+  YuNet заменяется на MediaPipe Face Landmarker с 478 ориентирами.
+  Пять опорных точек сохраняются только как производные данные для
+  необязательного этапа Portrait Volumes; маски кожи и защитные зоны
+  рассчитываются по плотным контурам лица.
 
 Сборка из исходников
   Windows (Rust stable и GNU linker из MinGW-w64 в PATH) или Linux + MinGW-w64:
+    rustup update stable
     rustup target add x86_64-pc-windows-gnu
-    cargo build --locked --release --target x86_64-pc-windows-gnu --bin retouch
+    cargo build --release --target x86_64-pc-windows-gnu --bin retouch
+  Перед локальным запуском получите модель: sh tools/fetch_face_landmarker.sh
   Положите Windows x64 DLL из Microsoft.ML.OnnxRuntime 1.23.2 рядом с EXE.
   Для упаковки на Linux: sh tools/package.sh /полный/путь/к/output
-  Тесты ядра на Linux: cargo test --locked --no-default-features --target x86_64-unknown-linux-gnu
+  Упаковщик сам скачивает и проверяет SHA-256 face_landmarker.task.
+  Тесты ядра на Linux: cargo test --no-default-features --target x86_64-unknown-linux-gnu
   Тесты интерфейса (без дисплея):
     cargo test --locked --no-default-features --features gui --target x86_64-unknown-linux-gnu --bin retouch
   Воспроизведение калибровки: tools/calibrate_pairs07.py (нужны исходные пары),
@@ -108,4 +114,6 @@ Retouch Studio 0.7 — локальная ретушь кожи для Windows 1
     tools/sweep_glowlytics.py (оценка внешних моделей).
     ONNX Runtime для Linux: задайте ORT_DYLIB_PATH.
 
-Код: MIT OR Apache-2.0. Лицензии ONNX Runtime, YuNet и MediaPipe входят в ZIP.
+Код: MIT OR Apache-2.0. Лицензии ONNX Runtime и MediaPipe входят в ZIP.
+  Модель Face Landmarker: официальный Google bundle face_landmarker.task;
+  контрольная сумма SHA-256 закреплена в tools/fetch_face_landmarker.sh.

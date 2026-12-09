@@ -276,7 +276,7 @@ impl App {
         let max_side = gpu_limit.min(photo::ANALYSIS_SIDE);
         std::thread::spawn(move || worker(wrx, wtx, ctx, max_side));
         let mut app = App {
-            tx, thumbs, rx, ctl: Ctl::new(), items: vec![], sel: None, strength: 0.45, healed: false, protect: false, acne: false, gen: 0, busy: false, writing: false, last_change: None,
+            tx, thumbs, rx, ctl: Ctl::new(), items: vec![], sel: None, strength: 0.45, healed: false, protect: true, acne: false, gen: 0, busy: false, writing: false, last_change: None,
             orig: None, res: None, size: (0, 0), full_size: (0, 0), status: "Нет выбранного файла".into(), show_orig: false, zoom: 1.0,
             pan: egui::Vec2::ZERO, fit: true, cur: None,
             #[cfg(test)]
@@ -533,10 +533,10 @@ impl App {
 
         egui::TopBottomPanel::top("protection").frame(egui::Frame::none().fill(PANEL)
             .inner_margin(egui::Margin::symmetric(16.0, 4.0))).show(ctx, |ui| {
-                let label = RichText::new("Защита волос, одежды и фона (эксперимент)").color(MUTED).size(14.0);
+                let label = RichText::new("Защита волос, бороды, одежды и фона").color(MUTED).size(14.0);
                 let toggle = egui::Checkbox::new(&mut self.protect, label);
                 if ui.add_enabled(!self.writing, toggle)
-                    .on_hover_text("MediaPipe ограничивает область Heal. Режим применяется и к пакетному экспорту.")
+                    .on_hover_text("Сегментация MediaPipe дополнительно исключает волосы, бороду, одежду и фон. Включена по умолчанию.")
                     .changed() {
                     self.last_change = None;
                     if self.healed { self.res = None; self.run(); }

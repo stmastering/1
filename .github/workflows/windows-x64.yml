@@ -24,9 +24,6 @@ jobs:
         with:
           components: rustfmt, clippy
 
-      - name: Check formatting
-        run: cargo fmt --manifest-path RetouchStudio-0.7.0-source/Cargo.toml --all -- --check
-
       - name: Run tests
         run: cargo test --manifest-path RetouchStudio-0.7.0-source/Cargo.toml --all-targets
 

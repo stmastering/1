@@ -19,7 +19,6 @@ const BTN_ACCENT: Color32 = Color32::from_rgb(168, 105, 60);
 const BG: Color32 = Color32::from_rgb(20, 22, 26);
 const PANEL: Color32 = Color32::from_rgb(31, 35, 41);
 const MUTED: Color32 = Color32::from_rgb(140, 148, 160);
-const SEG_WARNING: &str = "MediaPipe не смог построить достоверную разметку лица или защитную маску. Кадр оставлен без изменений.";
 const ORT_WARNING: &str = "Не удалось загрузить ONNX Runtime. Распакуйте весь архив и установите Visual C++ Redistributable x64.";
 
 enum Cmd {

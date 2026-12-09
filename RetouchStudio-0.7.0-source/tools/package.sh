@@ -12,6 +12,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf -- "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP/dist/licenses" "$TMP/dist/models"
 sh "$ROOT/tools/fetch_face_landmarker.sh"
+sh "$ROOT/tools/fetch_mediapipe_runtime.sh"
 if [ -n "${ORT_NUPKG:-}" ]; then
     NUPKG=$ORT_NUPKG
 else
@@ -19,6 +20,7 @@ else
     curl -fsSL "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$RUNTIME/microsoft.ml.onnxruntime.$RUNTIME.nupkg" -o "$NUPKG"
 fi
 cp "$EXE" "$TMP/dist/RetouchStudio.exe"
+cp "$ROOT/libmediapipe.dll" "$TMP/dist/libmediapipe.dll"
 cp "$ROOT/tools/RetouchStudio-OpenGL.cmd" "$TMP/dist/"
 cp "$ROOT/README.txt" "$TMP/dist/README.txt"
 cp "$ROOT/AUDIT_RU.md" "$TMP/dist/AUDIT_RU.md"

@@ -47,7 +47,7 @@ pub fn available() -> bool {
 }
 
 fn init(path: &PathBuf) -> Result<Mutex<Session>, String> {
-    crate::yunet::init_runtime()?;
+    crate::ort_runtime::init_runtime()?;
     let model = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let session = Session::builder().map_err(|e| e.to_string())?
         .with_intra_threads(2).map_err(|e| e.to_string())?

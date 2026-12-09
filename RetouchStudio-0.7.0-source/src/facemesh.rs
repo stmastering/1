@@ -367,12 +367,21 @@ mod tests {
 
     #[test]
     fn blank_synthetic_frame_does_not_produce_a_face() {
+        use std::{sync::mpsc, thread, time::Duration};
+
         let img = Img {
             w: 256,
             h: 256,
             d: vec![0.5; 256 * 256 * 3],
         };
-        let faces = detect(&img).expect("Face Landmarker runtime and model should initialize");
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let _ = tx.send(detect(&img));
+        });
+        let result = rx
+            .recv_timeout(Duration::from_secs(30))
+            .expect("MediaPipe inference on a blank synthetic frame exceeded 30 seconds");
+        let faces = result.expect("Face Landmarker runtime and model should initialize");
         assert!(faces.is_empty(), "a uniform synthetic frame must not create a face");
     }
 

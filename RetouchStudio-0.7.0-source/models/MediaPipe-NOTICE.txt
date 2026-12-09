@@ -1,0 +1,14 @@
+MediaPipe Image Segmenter — Selfie Multiclass 256x256 float32
+Copyright Google LLC. Distributed under the Apache License, Version 2.0
+(see MediaPipe-LICENSE.txt).
+
+Original model:
+https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+Official overview: https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter
+Model card and license: https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass
+
+Modified for Retouch Studio: converted from TFLite to ONNX (opset 17) with
+TensorFlow 2.20.0 and tf2onnx 1.17.0. No retraining or quantization.
+The six-channel output contains raw logits. The original model is not shipped.
+Original SHA256: c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0
+Shipped ONNX SHA256: c77fda28c29b30b1cf8f138de0cbc7bee6c1de333ef4bd6dfca9c45d7ea5c2c5

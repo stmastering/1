@@ -1,0 +1,6 @@
+//! Learned lesion scorer (logistic regression on multi-scale DoG features + ReLU parts),
+//! adapted from the 0.3 weights using 7 additional before/after pairs.
+//! Feature layout: 9 DoG (sigma in SIG x channel R,G,B; DoG = blur(s)-blur(3s)), then blur(Y,15), blur(R-G,15), then max(d,0) x9, max(-d,0) x9.
+pub const SIG: [f32; 3] = [1.2, 2.5, 5.0];
+pub const W: [f32; 29] = [8.24981, -0.55117, -7.58653, -6.83604, 11.34495, -3.48347, 24.23341, -50.16396, 5.90476, 3.94922, 8.74616, 23.17204, 7.79926, 10.72270, -20.88989, 29.35457, 26.77185, -45.14379, -13.37544, 48.27440, 4.92394, 9.88381, 32.25750, 0.97638, -6.17335, 25.36210, -69.49143, 99.99273, -8.42971];
+pub const BIAS: f32 = -5.37522;

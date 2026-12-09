@@ -5,7 +5,7 @@ use std::path::Path;
 use std::time::Instant;
 
 fn main() {
-    let protect = std::env::var("RETOUCH_MEDIAPIPE").as_deref() == Ok("1");
+    let protect = std::env::var("RETOUCH_MEDIAPIPE").as_deref() != Ok("0");
     let a: Vec<String> = std::env::args().collect();
     if a.get(1).is_some_and(|v| v == "--export") {
         if a.len() < 4 { eprintln!("usage: retouch-cli --export in.jpg out.png [strength]"); std::process::exit(2); }

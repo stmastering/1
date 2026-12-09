@@ -63,7 +63,7 @@ impl Veto {
 }
 
 fn init() -> Result<Mutex<Session>, String> {
-    crate::yunet::init_runtime()?;
+    crate::ort_runtime::init_runtime()?;
     let session = Session::builder().map_err(|e| e.to_string())?
         .with_intra_threads(2).map_err(|e| e.to_string())?
         .commit_from_memory(MODEL).map_err(|e| e.to_string())?;

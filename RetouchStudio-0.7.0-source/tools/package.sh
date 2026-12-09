@@ -24,7 +24,7 @@ cp "$ROOT/libmediapipe.dll" "$TMP/dist/libmediapipe.dll"
 cp "$ROOT/tools/RetouchStudio-OpenGL.cmd" "$TMP/dist/"
 cp "$ROOT/README.txt" "$TMP/dist/README.txt"
 cp "$ROOT/AUDIT_RU.md" "$TMP/dist/AUDIT_RU.md"
-cp "$ROOT/models/MediaPipe-LICENSE.txt" "$ROOT/models/MediaPipe-NOTICE.txt" "$TMP/dist/licenses/"
+cp "$ROOT/models/MediaPipe-LICENSE.txt" "$ROOT/models/MediaPipe-NOTICE.txt" "$ROOT/models/MediaPipe-Rust-NOTICE.txt" "$TMP/dist/licenses/"
 cp "$ROOT/models/face_landmarker.task" "$TMP/dist/models/face_landmarker.task"
 for lib in onnxruntime.dll onnxruntime_providers_shared.dll; do
     unzip -p "$NUPKG" "runtimes/win-x64/native/$lib" > "$TMP/dist/$lib"

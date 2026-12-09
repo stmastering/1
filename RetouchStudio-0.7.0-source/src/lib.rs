@@ -2,6 +2,7 @@
 //! stages in `pipeline` can later be swapped for ONNX-based ones.
 pub mod dodge_burn;
 pub mod face;
+pub mod facemesh;
 pub mod facedet;
 pub mod filters;
 pub mod glow;
